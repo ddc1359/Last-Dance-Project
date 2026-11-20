@@ -1,17 +1,22 @@
 {
   "name": "google-proxy-server",
-  "version": "1.0.0",
-  "main": "index.js",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "description": "API 키를 브라우저에 노출하지 않기 위한 Express 프록시 서버",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node --env-file=.env server.js",
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "description": "",
   "dependencies": {
     "axios": "^1.13.1",
     "cors": "^2.8.5",
-    "express": "^5.1.0"
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0"
+  },
+  "engines": {
+    "node": ">=20.6"
   }
 }

@@ -1,12 +1,6 @@
+// 장소 사진은 프록시 서버를 거쳐 받는다 (Google API 키가 브라우저에 노출되지 않음).
+import { getPlacePhotoUrl } from "./proxyApi";
+
 export async function getPlacePhoto(placeName) {
-  try {
-    const res = await fetch(
-      `http://localhost:8080/api/photo?query=${encodeURIComponent(placeName)}`
-    );
-    const data = await res.json();
-    return data.photoUrl; // 바로 <img src={url} /> 로 사용 가능
-  } catch (err) {
-    console.error("🔥 백엔드 호출 실패:", err);
-    return null;
-  }
+  return getPlacePhotoUrl(placeName);
 }

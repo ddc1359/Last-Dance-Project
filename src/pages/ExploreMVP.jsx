@@ -13,23 +13,10 @@ import {
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore";
+import { geocode } from "../utils/proxyApi";
 
-/** ✅ 주소 → 좌표 변환 */
-async function fetchCoordsFromAddress(address) {
-  if (!address) return { lat: 37.5665, lng: 126.978 };
-  const apiKey = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
-  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
-    address
-  )}&key=${apiKey}`;
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.status === "OK" && data.results.length > 0) {
-    const loc = data.results[0].geometry.location;
-    return { lat: loc.lat, lng: loc.lng };
-  } else {
-    return { lat: 37.5665, lng: 126.978 };
-  }
-}
+/** ✅ 주소 → 좌표 변환 (프록시 서버의 Geocoding 사용) */
+const fetchCoordsFromAddress = geocode;
 
 // ✅ 테마 목록
 const THEMES = ["자연", "문화", "힐링", "체험", "야경", "맛집", "기타"];

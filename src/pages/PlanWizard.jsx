@@ -3,24 +3,9 @@ import useAuthUser from "../hooks/useAuthUser";
 import { db } from "../firebase";
 import { collection, onSnapshot } from "firebase/firestore";
 import { savePlan } from "../utils/userData";
+import { callGemini } from "../utils/proxyApi";
+import { safeParseJSON } from "../utils/safeParseJSON";
 
-/** ✅ JSON 파싱 보정 */
-function safeParseJSON(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    const cleaned = String(text || "")
-      .replace(/```json/gi, "")
-      .replace(/```/g, "")
-      .trim();
-    const first = cleaned.indexOf("{");
-    const last = cleaned.lastIndexOf("}");
-    if (first !== -1 && last !== -1) {
-      return JSON.parse(cleaned.slice(first, last + 1));
-    }
-    throw new Error("AI 응답 JSON 파싱 실패");
-  }
-}
 
 /** ✅ 기본 일정 생성용 프롬프트 */
 async function callAIPlan({
@@ -69,24 +54,9 @@ async function callAIPlan({
 추가 메모: ${notes || "없음"}
 `;
 
-  const res = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": process.env.REACT_APP_GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: system + "\n\n" + userPrompt }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
-      }),
-    }
-  );
-
-  const data = await res.json();
-  const text =
-    data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("\n") ?? "";
+  const text = await callGemini(system + "\n\n" + userPrompt, {
+    maxOutputTokens: 8192,
+  });
   return safeParseJSON(text);
 }
 
@@ -128,24 +98,9 @@ userFeedback(사용자 수정 요청):
 ${userFeedback}
 `;
 
-  const res = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": process.env.REACT_APP_GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: system + "\n\n" + userPrompt }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 8192 },
-      }),
-    }
-  );
-
-  const data = await res.json();
-  const text =
-    data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join("\n") ?? "";
+  const text = await callGemini(system + "\n\n" + userPrompt, {
+    maxOutputTokens: 8192,
+  });
   return safeParseJSON(text);
 }
 

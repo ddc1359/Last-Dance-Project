@@ -10,25 +10,9 @@ import {
   onSnapshot,
   serverTimestamp,
 } from "firebase/firestore";
+import { callGemini, geocode } from "../utils/proxyApi";
+import { safeParseJSON } from "../utils/safeParseJSON";
 
-/** ✅ JSON 안전 파싱 */
-function safeParseJSON(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    const cleaned = String(text || "")
-      .replace(/```json/gi, "")
-      .replace(/```/g, "")
-      .trim();
-    const first = cleaned.indexOf("{");
-    const last = cleaned.lastIndexOf("}");
-    if (first !== -1 && last !== -1) {
-      const sliced = cleaned.slice(first, last + 1);
-      return JSON.parse(sliced);
-    }
-    return { description: cleaned };
-  }
-}
 
 /** ✅ AI 설명 (Gemini 2.5-flash) */
 async function fetchAiPlaceInfo(title, addr, keywords = "") {
@@ -46,51 +30,14 @@ async function fetchAiPlaceInfo(title, addr, keywords = "") {
 키워드: ${keywords || "없음"}
 `;
 
-  const res = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": process.env.REACT_APP_GEMINI_API_KEY,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: system + "\n\n" + user }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
-      }),
-    }
-  );
-
-  if (!res.ok) throw new Error("Gemini 호출 실패: " + (await res.text()));
-  const data = await res.json();
-  const parts = data.candidates?.[0]?.content?.parts || [];
-  const text = parts
-    .map((p) => p.text || "")
-    .join("\n")
-    .trim();
-  if (!text) throw new Error("AI 응답 비어 있음");
-
-  return safeParseJSON(text);
+  const text = await callGemini(system + "\n\n" + user, {
+    maxOutputTokens: 2048,
+  });
+  return safeParseJSON(text, (t) => ({ description: t }));
 }
 
-/** ✅ Google Maps Geocoding API로 주소 → 좌표 변환 */
-async function fetchCoordsFromAddress(address) {
-  if (!address) return { lat: 37.5665, lng: 126.978 };
-  const apiKey = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
-  const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(
-    address
-  )}&key=${apiKey}`;
-
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.status === "OK" && data.results.length > 0) {
-    const loc = data.results[0].geometry.location;
-    return { lat: loc.lat, lng: loc.lng };
-  } else {
-    console.warn("⚠️ Geocoding 실패:", data.status, address);
-    return { lat: 37.5665, lng: 126.978 };
-  }
-}
+/** ✅ 주소 → 좌표 변환 (프록시 서버의 Geocoding 사용) */
+const fetchCoordsFromAddress = geocode;
 
 /** ✅ Firestore 찜 훅 */
 function useFavorites() {
